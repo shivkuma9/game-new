@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chrono Breach — Temporal Puzzle Adventure</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23070b14'/><rect x='8' y='6' width='16' height='10' rx='2' fill='%2300f0ff'/><rect x='10' y='18' width='12' height='8' rx='2' fill='%23a855f7'/></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD Bar -->
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <button id="btn-pause" class="hud-btn" title="Pause (Esc / P)" aria-label="Pause">
+          <span class="icon">❚❚</span>
+        </button>
+        <div class="hud-badge">
+          <span class="label">SECTOR</span>
+          <span id="hud-level" class="value">01 / 12</span>
+        </div>
+        <div class="hud-title" id="hud-level-name">AWAKENING</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-stat" title="Energy Fragments Collected">
+          <span class="dot dot-amber"></span>
+          <span class="label">FRAGMENTS</span>
+          <span id="hud-fragments" class="value">0 / 1</span>
+        </div>
+        <div class="hud-stat" title="Echo Charges Remaining">
+          <span class="dot dot-purple"></span>
+          <span class="label">ECHOES</span>
+          <span id="hud-echoes" class="value">1 / 1</span>
+        </div>
+        <div class="hud-stat" title="Sector Timer">
+          <span class="dot dot-cyan"></span>
+          <span class="label">TIME</span>
+          <span id="hud-timer" class="value">0.0s</span>
+        </div>
+        <div class="hud-stat" title="Failed Attempts">
+          <span class="dot dot-red"></span>
+          <span class="label">FAILS</span>
+          <span id="hud-fails" class="value">0</span>
+        </div>
+        <div class="hud-stat" title="Current Score">
+          <span class="dot dot-cyan"></span>
+          <span class="label">SCORE</span>
+          <span id="hud-score" class="value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-echo" class="hud-action-btn echo-btn" title="Deploy Echo (Space / E)">
+          <span class="key-hint">SPACE</span> DEPLOY ECHO
+        </button>
+        <button id="btn-clear-echo" class="hud-btn" title="Clear Echoes (C)" aria-label="Clear Echoes">
+          <span>↺</span>
+        </button>
+        <button id="btn-restart" class="hud-btn" title="Restart Sector (R)" aria-label="Restart">
+          <span>⟳</span>
+        </button>
+        <button id="btn-mute" class="hud-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Viewport -->
+    <main id="viewport">
+      <div id="play-area">
+        <div id="canvas-wrap">
+          <canvas id="game-canvas" width="512" height="320"></canvas>
+        </div>
+
+        <!-- Continuous Story Container (Right Sidebar) -->
+        <aside id="story-sidebar" class="hidden" aria-label="Mission Story Log">
+          <div class="sidebar-header">
+            <img src="assets/courier-portrait.jpg" alt="Courier #09" class="sidebar-portrait" />
+            <div class="sidebar-meta">
+              <div class="sidebar-callsign">COURIER #09</div>
+              <div id="sidebar-status" class="sidebar-status">ANCHOR: STABLE</div>
+            </div>
+          </div>
+          <div class="sidebar-label">LIVE STORY FEED</div>
+          <div id="story-feed" class="story-feed"></div>
+        </aside>
+      </div>
+
+      <!-- Non-overlapping Bottom Info Strip -->
+      <div id="status-strip" class="hidden">
+        <div id="comms-banner" class="hidden"></div>
+        <div id="level-hint" class="hidden"></div>
+      </div>
+
+      <!-- Facility AI Rage Quip Banner -->
+      <div id="rage-banner" class="hidden"></div>
+
+      <!-- Main Menu Overlay -->
+      <section id="screen-menu" class="overlay active">
+        <div class="panel menu-panel">
+          <div class="menu-art-wrap">
+            <img src="assets/facility-art.jpg" alt="Astral Research Facility" class="menu-art" />
+            <div class="menu-art-badge">ASTRAL RESEARCH FACILITY // SEC-09</div>
+          </div>
+          <h1 class="game-title">CHRONO <span>BREACH</span></h1>
+          <p class="game-subtitle">Choose your Courier. Cooperate with your temporal echoes. Survive the Astral Facility.</p>
+          <div class="char-select-row" role="radiogroup" aria-label="Select Courier">
+            <button class="char-card active" data-char="spectre" type="button">
+              <span class="char-dot cyan"></span>
+              <strong>SPECTRE</strong>
+              <small>+1 Echo Charge</small>
+            </button>
+            <button class="char-card" data-char="volt" type="button">
+              <span class="char-dot gold"></span>
+              <strong>VOLT</strong>
+              <small>Fast + Quick Dash</small>
+            </button>
+            <button class="char-card" data-char="aegis" type="button">
+              <span class="char-dot green"></span>
+              <strong>AEGIS</strong>
+              <small>1-Hit Armor Shield</small>
+            </button>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-play" class="primary-btn">PLAY GAME</button>
+            <button id="btn-overdrive" class="overdrive-btn" aria-pressed="false">
+              ⚡ OVERDRIVE (RAGE MODE): <span id="overdrive-label">OFF</span>
+            </button>
+            <div class="menu-row-2">
+              <button id="btn-levels" class="secondary-btn">SELECT SECTOR</button>
+              <button id="btn-story" class="secondary-btn">DATA LOGS</button>
+            </div>
+            <button id="btn-how" class="secondary-btn">HOW TO PLAY</button>
+          </div>
+          <div class="menu-footer">
+            <span>WASD / Arrows: Move</span>
+            <span>•</span>
+            <span>Shift: Dash</span>
+            <span>•</span>
+            <span>Space / E: Deploy Echo</span>
+            <span>•</span>
+            <span>R: Restart</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Opening Story Briefing Overlay -->
+      <section id="screen-intro" class="overlay">
+        <div class="panel intro-panel">
+          <div class="intro-hero">
+            <img src="assets/facility-art.jpg" alt="Facility Breach" class="intro-bg" />
+            <img src="assets/courier-portrait.jpg" alt="Courier #09" class="intro-portrait" />
+          </div>
+          <div class="logo-badge">04:12 // THE LAST TRANSMISSION</div>
+          <h2>MISSION BRIEFING</h2>
+          <p class="intro-text">
+            Forty-two days ago, the <strong>Astral Research Facility</strong> suffered a fatal core collapse.
+            Your crew sealed Sector 09 from the inside so the last evacuation shuttle could escape—leaving
+            you trapped in the silence.
+          </p>
+          <p class="intro-text">
+            Your <strong>Temporal Anchor Suit</strong> projects holographic <strong>Echoes</strong> of your
+            past self—memories of every promise you couldn't keep. Cooperate with your own ghosts, recover
+            their final <strong>Holo-Chips</strong>, and carry their memory to the surface alone.
+          </p>
+          <button id="btn-intro-start" class="primary-btn">ENTER SECTOR 01 →</button>
+        </div>
+      </section>
+
+      <!-- Level Select Overlay -->
+      <section id="screen-levels" class="overlay">
+        <div class="panel levels-panel">
+          <div class="panel-header">
+            <h2>SELECT SECTOR</h2>
+            <button id="btn-levels-back" class="close-btn" aria-label="Back">✕</button>
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </section>
+
+      <!-- Story & Lore Logs Overlay -->
+      <section id="screen-story" class="overlay">
+        <div class="panel how-panel">
+          <div class="panel-header">
+            <h2>STORY &amp; DATA LOGS</h2>
+            <button id="btn-story-back" class="close-btn" aria-label="Back">✕</button>
+          </div>
+          <div class="story-box">
+            <h3>04:12 // THE LAST TRANSMISSION</h3>
+            <p>
+              Forty-two days ago, the <strong>Astral Research Facility</strong> suffered a fatal core collapse.
+              Your crew sealed Sector 09 from the inside so the last evacuation shuttle could escape—leaving
+              you behind in the dark.
+            </p>
+            <p>
+              Every <strong>Echo</strong> your suit projects is a lingering memory of the promises you couldn't
+              keep. Recover the hidden <strong>Holo-Chips</strong> to read their final words, and carry their
+              memory out alive.
+            </p>
+          </div>
+          <div id="story-logs-list" class="logs-list"></div>
+        </div>
+      </section>
+
+      <!-- How To Play Overlay -->
+      <section id="screen-how" class="overlay">
+        <div class="panel how-panel">
+          <div class="panel-header">
+            <h2>FIELD MANUAL</h2>
+            <button id="btn-how-back" class="close-btn" aria-label="Back">✕</button>
+          </div>
+          <div class="how-grid">
+            <div class="how-card">
+              <div class="how-icon cyan">◈</div>
+              <h3>1. Move, Dash &amp; Choose</h3>
+              <p>Pick <strong>SPECTRE</strong> (+1 Echo), <strong>VOLT</strong> (Speed + Quick Dash), or <strong>AEGIS</strong> (Armor Shield). Move with <strong>WASD / Arrows</strong> and <strong>Shift</strong> to Phase Dash.</p>
+            </div>
+            <div class="how-card">
+              <div class="how-icon purple">◎</div>
+              <h3>2. Deploy Echoes</h3>
+              <p>Press <strong>Space</strong> or <strong>E</strong> to crystallize your recorded path into an <strong>Echo Ghost</strong>. Echoes hold plates, stun Hunter-Bots, and block lasers &amp; plasma bolts.</p>
+            </div>
+            <div class="how-card">
+              <div class="how-icon amber">✦</div>
+              <h3>3. Fragments &amp; Holo-Chips</h3>
+              <p>Collect all <strong>Energy Fragments</strong> to power the Exit Portal, and grab hidden <strong>Holo-Chips</strong> (+300 score) to decrypt Story Logs in the live feed.</p>
+            </div>
+            <div class="how-card">
+              <div class="how-icon red">▲</div>
+              <h3>4. Enemies &amp; Overdrive</h3>
+              <p>Outsmart <strong>Patrol Drones</strong>, <strong>Troll-Bots</strong>, <strong>Hunter-Bots</strong>, <strong>Plasma Shooters</strong>, and <strong>Phase-Blinkers</strong>. Toggle <strong>Overdrive</strong> for 2× score &amp; collapse timers!</p>
+            </div>
+          </div>
+          <button id="btn-how-start" class="primary-btn">START MISSION</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay">
+        <div class="panel modal-panel">
+          <h2>SYSTEM PAUSED</h2>
+          <div class="audio-controls">
+            <label>
+              <span>Music</span>
+              <input id="toggle-music" type="checkbox" checked />
+            </label>
+            <label>
+              <span>Sound FX</span>
+              <input id="toggle-sfx" type="checkbox" checked />
+            </label>
+            <label>
+              <span>Touch Controls</span>
+              <input id="toggle-touch" type="checkbox" />
+            </label>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-resume" class="primary-btn">RESUME</button>
+            <button id="btn-pause-restart" class="secondary-btn">RESTART SECTOR</button>
+            <button id="btn-pause-levels" class="secondary-btn">SECTOR SELECT</button>
+            <button id="btn-pause-menu" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section id="screen-complete" class="overlay">
+        <div class="panel modal-panel complete-panel">
+          <div class="complete-tag">SECTOR CLEARED</div>
+          <h2 id="complete-title">AWAKENING</h2>
+          <div id="complete-stars" class="stars-row">★★★</div>
+          <div class="stats-summary">
+            <div class="stat-row">
+              <span>Time</span>
+              <strong id="complete-time">0.0s</strong>
+            </div>
+            <div class="stat-row">
+              <span>Echoes Used</span>
+              <strong id="complete-echoes">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>Sector Score</span>
+              <strong id="complete-score">1000</strong>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-next-level" class="primary-btn">NEXT SECTOR</button>
+            <button id="btn-replay-level" class="secondary-btn">REPLAY</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Victory Overlay -->
+      <section id="screen-victory" class="overlay">
+        <div class="panel modal-panel complete-panel">
+          <div class="complete-tag">FACILITY LEFT BEHIND</div>
+          <h2>ALONE AT DAWN</h2>
+          <p class="game-subtitle">You stepped through the portal alone as the Astral Facility fell silent behind you—carrying their final memories into the light.</p>
+          <div class="stats-summary">
+            <div class="stat-row">
+              <span>Total Score</span>
+              <strong id="victory-score">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>Total Stars</span>
+              <strong id="victory-stars">0 / 36</strong>
+            </div>
+            <div class="stat-row">
+              <span>Holo-Chips Found</span>
+              <strong id="victory-chips">0 / 6</strong>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-victory-levels" class="primary-btn">SECTOR SELECT</button>
+            <button id="btn-victory-menu" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls" class="hidden">
+      <div class="dpad">
+        <button class="dpad-btn up" data-dir="up" aria-label="Up">▲</button>
+        <button class="dpad-btn left" data-dir="left" aria-label="Left">◀</button>
+        <button class="dpad-btn right" data-dir="right" aria-label="Right">▶</button>
+        <button class="dpad-btn down" data-dir="down" aria-label="Down">▼</button>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-echo" class="touch-action-btn echo">ECHO</button>
+        <button id="touch-dash" class="touch-action-btn dash">DASH</button>
+        <button id="touch-clear" class="touch-action-btn clear">CLEAR</button>
+        <button id="touch-restart" class="touch-action-btn restart">RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Scripts (ordered for file:// and http:// compatibility) -->
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
